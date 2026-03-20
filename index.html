@@ -1,0 +1,906 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>펫-케이션 인 완도 — 반려동물과 함께하는 청년 워케이션</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700;900&family=Playfair+Display:ital,wght@0,700;1,400&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <style>
+    :root {
+      --ocean: #0B4F6C;
+      --ocean-light: #1A7FA0;
+      --seafoam: #45B69C;
+      --sand: #F5EDD6;
+      --sand-dark: #E8D9B5;
+      --coral: #E07A5F;
+      --cream: #FDFAF4;
+      --dark: #1C2B35;
+      --muted: #6B8A99;
+      --white: #FFFFFF;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Noto Sans KR', sans-serif;
+      background: var(--cream);
+      color: var(--dark);
+      min-height: 100vh;
+    }
+
+    /* ── HEADER ── */
+    header {
+      background: var(--ocean);
+      color: white;
+      padding: 0 32px;
+      height: 64px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 1000;
+      box-shadow: 0 2px 20px rgba(0,0,0,0.25);
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .logo-icon { font-size: 26px; }
+    .logo-text {
+      font-family: 'Playfair Display', serif;
+      font-size: 18px;
+      font-weight: 700;
+      line-height: 1.1;
+    }
+    .logo-sub {
+      font-size: 10px;
+      font-weight: 300;
+      letter-spacing: 1.5px;
+      opacity: 0.75;
+      text-transform: uppercase;
+    }
+
+    nav { display: flex; gap: 8px; }
+    .nav-btn {
+      background: transparent;
+      border: 1px solid rgba(255,255,255,0.3);
+      color: white;
+      padding: 7px 18px;
+      border-radius: 20px;
+      font-size: 13px;
+      font-family: inherit;
+      cursor: pointer;
+      transition: all .2s;
+    }
+    .nav-btn:hover, .nav-btn.active {
+      background: var(--seafoam);
+      border-color: var(--seafoam);
+    }
+    .nav-btn.accent {
+      background: var(--coral);
+      border-color: var(--coral);
+      font-weight: 700;
+    }
+    .nav-btn.accent:hover { opacity: 0.85; }
+
+    /* ── HERO ── */
+    .hero {
+      background: linear-gradient(135deg, var(--ocean) 0%, var(--ocean-light) 50%, var(--seafoam) 100%);
+      padding: 56px 32px 48px;
+      color: white;
+      position: relative;
+      overflow: hidden;
+    }
+    .hero::before {
+      content: '';
+      position: absolute;
+      bottom: -30px; right: -40px;
+      width: 320px; height: 320px;
+      background: rgba(255,255,255,0.04);
+      border-radius: 50%;
+    }
+    .hero::after {
+      content: '🌊';
+      position: absolute;
+      right: 32px; top: 24px;
+      font-size: 80px;
+      opacity: 0.18;
+      transform: rotate(-15deg);
+    }
+    .hero-tag {
+      display: inline-block;
+      background: var(--coral);
+      color: white;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 2px;
+      padding: 4px 14px;
+      border-radius: 12px;
+      margin-bottom: 14px;
+      text-transform: uppercase;
+    }
+    .hero h1 {
+      font-family: 'Playfair Display', serif;
+      font-size: clamp(28px, 5vw, 42px);
+      font-weight: 700;
+      line-height: 1.2;
+      margin-bottom: 12px;
+    }
+    .hero p {
+      font-size: 15px;
+      opacity: 0.85;
+      max-width: 500px;
+      line-height: 1.7;
+      font-weight: 300;
+    }
+
+    /* ── FILTER BAR ── */
+    .filter-bar {
+      background: var(--white);
+      border-bottom: 1px solid var(--sand-dark);
+      padding: 14px 32px;
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      flex-wrap: wrap;
+      position: sticky;
+      top: 64px;
+      z-index: 900;
+    }
+    .filter-label {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-right: 4px;
+    }
+    .filter-chip {
+      background: var(--sand);
+      border: 1.5px solid transparent;
+      color: var(--dark);
+      padding: 6px 16px;
+      border-radius: 20px;
+      font-size: 13px;
+      font-family: inherit;
+      cursor: pointer;
+      transition: all .18s;
+      font-weight: 500;
+    }
+    .filter-chip:hover { border-color: var(--seafoam); }
+    .filter-chip.on {
+      background: var(--ocean);
+      color: white;
+      border-color: var(--ocean);
+    }
+    .filter-chip.pet.on { background: var(--coral); border-color: var(--coral); }
+    .filter-chip.work.on { background: var(--seafoam); border-color: var(--seafoam); }
+
+    .filter-sep { width: 1px; height: 24px; background: var(--sand-dark); margin: 0 4px; }
+
+    /* ── MAIN LAYOUT ── */
+    .main {
+      display: grid;
+      grid-template-columns: 380px 1fr;
+      height: calc(100vh - 64px - 57px);
+    }
+
+    /* ── LISTING PANEL ── */
+    .panel {
+      background: var(--cream);
+      overflow-y: auto;
+      border-right: 1px solid var(--sand-dark);
+    }
+    .panel-header {
+      padding: 18px 20px 12px;
+      border-bottom: 1px solid var(--sand-dark);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .panel-header h2 { font-size: 15px; font-weight: 700; }
+    .panel-count {
+      font-size: 12px;
+      color: var(--muted);
+      background: var(--sand);
+      padding: 3px 10px;
+      border-radius: 10px;
+    }
+
+    .listing-card {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--sand-dark);
+      cursor: pointer;
+      transition: background .15s;
+      position: relative;
+    }
+    .listing-card:hover { background: var(--sand); }
+    .listing-card.selected { background: #EBF7F9; border-left: 3px solid var(--seafoam); }
+
+    .card-img {
+      width: 100%;
+      height: 130px;
+      border-radius: 10px;
+      object-fit: cover;
+      margin-bottom: 10px;
+      background: linear-gradient(135deg, #b2d8e8, #7ab8cc);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 44px;
+    }
+    .card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 4px;
+    }
+    .card-title { font-size: 15px; font-weight: 700; line-height: 1.3; }
+    .card-price {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--ocean);
+      white-space: nowrap;
+    }
+    .card-loc {
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+    .card-tags { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+    .tag {
+      font-size: 11px;
+      padding: 3px 9px;
+      border-radius: 8px;
+      font-weight: 500;
+    }
+    .tag.pet { background: #FEE8E2; color: #C0392B; }
+    .tag.work { background: #E2F4F0; color: #117A65; }
+    .tag.gen { background: var(--sand); color: var(--muted); }
+
+    .card-rating {
+      position: absolute;
+      top: 24px; right: 20px;
+      background: rgba(0,0,0,0.55);
+      color: white;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 8px;
+    }
+
+    /* ── MAP ── */
+    #map {
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+    }
+
+    /* ── MODAL ── */
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.5);
+      z-index: 2000;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+    .modal-overlay.open { display: flex; }
+    .modal {
+      background: var(--white);
+      border-radius: 20px;
+      width: 100%;
+      max-width: 560px;
+      max-height: 90vh;
+      overflow-y: auto;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+      animation: slideUp .25s ease;
+    }
+    @keyframes slideUp {
+      from { transform: translateY(30px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+    .modal-header {
+      background: linear-gradient(135deg, var(--ocean), var(--ocean-light));
+      color: white;
+      padding: 28px 28px 24px;
+      border-radius: 20px 20px 0 0;
+      position: relative;
+    }
+    .modal-header h2 {
+      font-family: 'Playfair Display', serif;
+      font-size: 22px;
+      margin-bottom: 4px;
+    }
+    .modal-header p { font-size: 13px; opacity: 0.8; }
+    .modal-close {
+      position: absolute;
+      top: 16px; right: 16px;
+      background: rgba(255,255,255,0.15);
+      border: none;
+      color: white;
+      width: 30px; height: 30px;
+      border-radius: 50%;
+      font-size: 16px;
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .modal-body { padding: 24px 28px; }
+
+    .form-group { margin-bottom: 18px; }
+    .form-group label {
+      display: block;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--dark);
+      margin-bottom: 6px;
+    }
+    .form-group input, .form-group select, .form-group textarea {
+      width: 100%;
+      padding: 10px 14px;
+      border: 1.5px solid var(--sand-dark);
+      border-radius: 10px;
+      font-size: 14px;
+      font-family: inherit;
+      background: var(--cream);
+      color: var(--dark);
+      transition: border-color .2s;
+      outline: none;
+    }
+    .form-group input:focus, .form-group select:focus, .form-group textarea:focus {
+      border-color: var(--seafoam);
+    }
+    .form-group textarea { resize: vertical; min-height: 80px; }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+    .checkbox-group {
+      display: flex; flex-wrap: wrap; gap: 8px;
+    }
+    .checkbox-label {
+      display: flex; align-items: center; gap: 6px;
+      background: var(--sand);
+      padding: 7px 14px;
+      border-radius: 10px;
+      font-size: 13px;
+      cursor: pointer;
+      border: 1.5px solid transparent;
+      transition: all .15s;
+    }
+    .checkbox-label input { display: none; }
+    .checkbox-label.checked {
+      background: var(--ocean);
+      color: white;
+      border-color: var(--ocean);
+    }
+    .checkbox-label:hover { border-color: var(--seafoam); }
+
+    .submit-btn {
+      width: 100%;
+      background: linear-gradient(135deg, var(--seafoam), var(--ocean-light));
+      color: white;
+      border: none;
+      padding: 14px;
+      border-radius: 12px;
+      font-size: 15px;
+      font-weight: 700;
+      font-family: inherit;
+      cursor: pointer;
+      margin-top: 8px;
+      transition: opacity .2s;
+    }
+    .submit-btn:hover { opacity: 0.9; }
+
+    /* ── DETAIL POPUP ── */
+    .detail-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.45);
+      z-index: 2000;
+      align-items: flex-end;
+      justify-content: center;
+    }
+    .detail-overlay.open { display: flex; }
+    .detail-sheet {
+      background: var(--white);
+      border-radius: 24px 24px 0 0;
+      width: 100%;
+      max-width: 640px;
+      max-height: 80vh;
+      overflow-y: auto;
+      animation: slideUp .25s ease;
+      padding-bottom: 32px;
+    }
+    .detail-hero {
+      height: 180px;
+      background: linear-gradient(135deg, var(--ocean-light), var(--seafoam));
+      border-radius: 24px 24px 0 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 64px;
+      position: relative;
+    }
+    .detail-close {
+      position: absolute;
+      top: 14px; right: 14px;
+      background: rgba(0,0,0,0.3);
+      border: none;
+      color: white;
+      width: 32px; height: 32px;
+      border-radius: 50%;
+      font-size: 16px;
+      cursor: pointer;
+    }
+    .detail-content { padding: 20px 24px; }
+    .detail-name { font-size: 22px; font-weight: 900; margin-bottom: 4px; }
+    .detail-loc { font-size: 13px; color: var(--muted); margin-bottom: 14px; }
+    .detail-price {
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--ocean);
+      margin-bottom: 16px;
+    }
+    .detail-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .detail-item {
+      background: var(--cream);
+      border-radius: 10px;
+      padding: 12px;
+      font-size: 13px;
+    }
+    .detail-item-label { color: var(--muted); margin-bottom: 3px; font-size: 11px; }
+    .detail-item-val { font-weight: 700; }
+    .detail-desc { font-size: 14px; line-height: 1.7; color: #3a5060; margin-bottom: 18px; }
+    .detail-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 18px; }
+    .detail-cta {
+      background: var(--coral);
+      color: white;
+      border: none;
+      padding: 13px 28px;
+      border-radius: 12px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      width: 100%;
+      font-family: inherit;
+    }
+
+    /* ── LEAFLET CUSTOM ── */
+    .custom-pin {
+      background: var(--ocean);
+      color: white;
+      border-radius: 12px 12px 12px 2px;
+      padding: 5px 10px;
+      font-size: 12px;
+      font-weight: 700;
+      white-space: nowrap;
+      box-shadow: 0 3px 10px rgba(0,0,0,0.3);
+      border: 2px solid white;
+      cursor: pointer;
+    }
+    .custom-pin.pet { background: var(--coral); }
+    .custom-pin.selected { background: var(--seafoam); transform: scale(1.1); z-index: 999; }
+
+    /* ── EMPTY STATE ── */
+    .empty-state {
+      text-align: center;
+      padding: 48px 24px;
+      color: var(--muted);
+    }
+    .empty-state .emoji { font-size: 40px; margin-bottom: 12px; }
+    .empty-state p { font-size: 14px; }
+
+    /* ── SUCCESS TOAST ── */
+    .toast {
+      position: fixed;
+      bottom: 32px; left: 50%;
+      transform: translateX(-50%) translateY(80px);
+      background: var(--dark);
+      color: white;
+      padding: 13px 24px;
+      border-radius: 12px;
+      font-size: 14px;
+      font-weight: 500;
+      z-index: 9999;
+      transition: transform .3s ease;
+      pointer-events: none;
+    }
+    .toast.show { transform: translateX(-50%) translateY(0); }
+
+    @media (max-width: 768px) {
+      .main { grid-template-columns: 1fr; grid-template-rows: 300px 1fr; }
+      .panel { order: 2; height: 100%; }
+      #map { order: 1; }
+      .filter-bar { padding: 10px 16px; top: 56px; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header>
+  <div class="logo">
+    <span class="logo-icon">🐾</span>
+    <div>
+      <div class="logo-text">펫-케이션 인 완도</div>
+      <div class="logo-sub">Pet-cation in Wando</div>
+    </div>
+  </div>
+  <nav>
+    <button class="nav-btn active" onclick="showView('map')">🗺 지도 보기</button>
+    <button class="nav-btn accent" onclick="openRegisterModal()">+ 숙소 등록</button>
+  </nav>
+</header>
+
+<!-- FILTER BAR -->
+<div class="filter-bar">
+  <span class="filter-label">필터</span>
+  <button class="filter-chip pet" data-filter="dog" onclick="toggleFilter(this)">🐕 강아지 OK</button>
+  <button class="filter-chip pet" data-filter="cat" onclick="toggleFilter(this)">🐈 고양이 OK</button>
+  <div class="filter-sep"></div>
+  <button class="filter-chip work" data-filter="wifi" onclick="toggleFilter(this)">📶 고속 와이파이</button>
+  <button class="filter-chip work" data-filter="desk" onclick="toggleFilter(this)">🖥 작업 책상</button>
+  <button class="filter-chip work" data-filter="monitor" onclick="toggleFilter(this)">🖱 모니터 제공</button>
+  <div class="filter-sep"></div>
+  <button class="filter-chip" data-filter="yard" onclick="toggleFilter(this)">🌿 마당 있음</button>
+  <button class="filter-chip" data-filter="beach" onclick="toggleFilter(this)">🏖 해변 근접</button>
+</div>
+
+<!-- MAIN -->
+<div class="main">
+  <!-- PANEL -->
+  <div class="panel">
+    <div class="panel-header">
+      <h2>숙소 목록</h2>
+      <span class="panel-count" id="countBadge">6개</span>
+    </div>
+    <div id="listingContainer"></div>
+  </div>
+
+  <!-- MAP -->
+  <div id="map"></div>
+</div>
+
+<!-- REGISTER MODAL -->
+<div class="modal-overlay" id="registerModal" onclick="closeModalOutside(event, 'registerModal')">
+  <div class="modal">
+    <div class="modal-header">
+      <h2>숙소 등록하기</h2>
+      <p>반려동물 친화 워케이션 공간을 공유해주세요 🐾</p>
+      <button class="modal-close" onclick="closeModal('registerModal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label>숙소 이름 *</label>
+        <input type="text" id="f-name" placeholder="예: 완도 바다뷰 펫하우스" />
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>위치 (읍/면/리)</label>
+          <select id="f-area">
+            <option value="">선택</option>
+            <option>완도읍</option>
+            <option>금당면</option>
+            <option>청산면</option>
+            <option>노화읍</option>
+            <option>보길면</option>
+            <option>소안면</option>
+            <option>군외면</option>
+            <option>신지면</option>
+            <option>고금면</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>월 임대료</label>
+          <input type="text" id="f-price" placeholder="예: 50만원" />
+        </div>
+      </div>
+      <div class="form-group">
+        <label>반려동물 조건</label>
+        <div class="checkbox-group" id="petCheck">
+          <label class="checkbox-label" onclick="toggleCheck(this)"><input type="checkbox" value="dog">🐕 강아지 OK</label>
+          <label class="checkbox-label" onclick="toggleCheck(this)"><input type="checkbox" value="cat">🐈 고양이 OK</label>
+          <label class="checkbox-label" onclick="toggleCheck(this)"><input type="checkbox" value="size-small">소형견만</label>
+          <label class="checkbox-label" onclick="toggleCheck(this)"><input type="checkbox" value="all-size">대형견 포함</label>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>워케이션 시설</label>
+        <div class="checkbox-group" id="workCheck">
+          <label class="checkbox-label" onclick="toggleCheck(this)"><input type="checkbox" value="wifi">📶 고속 와이파이</label>
+          <label class="checkbox-label" onclick="toggleCheck(this)"><input type="checkbox" value="desk">🖥 작업 책상</label>
+          <label class="checkbox-label" onclick="toggleCheck(this)"><input type="checkbox" value="monitor">🖱 모니터 제공</label>
+          <label class="checkbox-label" onclick="toggleCheck(this)"><input type="checkbox" value="printer">🖨 프린터</label>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>공간 특징</label>
+        <div class="checkbox-group" id="spaceCheck">
+          <label class="checkbox-label" onclick="toggleCheck(this)"><input type="checkbox" value="yard">🌿 마당 있음</label>
+          <label class="checkbox-label" onclick="toggleCheck(this)"><input type="checkbox" value="beach">🏖 해변 근접</label>
+          <label class="checkbox-label" onclick="toggleCheck(this)"><input type="checkbox" value="shower">🚿 펫 샤워장</label>
+          <label class="checkbox-label" onclick="toggleCheck(this)"><input type="checkbox" value="parking">🚗 주차 가능</label>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>숙소 소개</label>
+        <textarea id="f-desc" placeholder="숙소에 대해 자유롭게 소개해주세요..."></textarea>
+      </div>
+      <div class="form-group">
+        <label>연락처 (카카오톡 ID 또는 전화)</label>
+        <input type="text" id="f-contact" placeholder="예: kakao: petcation_wando" />
+      </div>
+      <button class="submit-btn" onclick="submitListing()">🐾 숙소 등록하기</button>
+    </div>
+  </div>
+</div>
+
+<!-- DETAIL SHEET -->
+<div class="detail-overlay" id="detailOverlay" onclick="closeModalOutside(event, 'detailOverlay')">
+  <div class="detail-sheet" id="detailSheet"></div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ── DATA ──
+const listings = [
+  {
+    id: 1, emoji: '🏡', name: '바다향 펫하우스',
+    area: '완도읍', address: '완도읍 군내리',
+    price: '65만원/월', rating: '4.9',
+    lat: 34.3109, lng: 126.7544,
+    pet: ['dog', 'cat'], work: ['wifi', 'desk', 'monitor'],
+    space: ['yard', 'beach', 'shower'],
+    desc: '완도 항구가 내려다보이는 조용한 단독 빌라. 대형견도 환영하며 넓은 마당에서 자유롭게 뛰어놀 수 있습니다. 기가급 인터넷과 넓은 작업 책상이 구비되어 있어 원격근무에 최적화된 공간입니다.',
+    contact: '카카오: badasarang_wando'
+  },
+  {
+    id: 2, emoji: '🌊', name: '신지해변 워케이션 스튜디오',
+    area: '신지면', address: '신지면 명사십리 인근',
+    price: '55만원/월', rating: '4.7',
+    lat: 34.2780, lng: 126.8102,
+    pet: ['dog'], work: ['wifi', 'desk'],
+    space: ['beach'],
+    desc: '명사십리 해변에서 도보 3분 거리. 아침마다 강아지와 함께 해변 산책이 가능합니다. 스튜디오형 구조로 혼자 집중해서 일하기 좋으며, 뷰가 정말 압도적입니다.',
+    contact: '010-1234-5678'
+  },
+  {
+    id: 3, emoji: '🌿', name: '보길도 숲속 게스트하우스',
+    area: '보길면', address: '보길면 부황리',
+    price: '45만원/월', rating: '4.8',
+    lat: 34.1820, lng: 126.5760,
+    pet: ['dog', 'cat'], work: ['wifi'],
+    space: ['yard', 'beach', 'shower', 'parking'],
+    desc: '윤선도 유적지와 가까운 숲속 힐링 공간. 고양이와 강아지 모두 환영하며 마당에 울타리가 설치되어 안전합니다. 완도 특산 해산물 조식 제공(선택).',
+    contact: '카카오: bokil_forest'
+  },
+  {
+    id: 4, emoji: '🏠', name: '고금도 청년 공유주택',
+    area: '고금면', address: '고금면 청룡리',
+    price: '35만원/월', rating: '4.6',
+    lat: 34.4050, lng: 126.9200,
+    pet: ['dog'], work: ['wifi', 'desk', 'printer'],
+    space: ['yard', 'parking'],
+    desc: '청년 워케이션 특화 공유주택으로 거실에 코워킹 공간이 마련되어 있습니다. 같은 공간에 거주하는 다른 청년 워케이셔너들과 네트워킹할 수 있는 기회도 있습니다.',
+    contact: '010-9876-5432'
+  },
+  {
+    id: 5, emoji: '🌅', name: '청산도 일몰뷰 독채',
+    area: '청산면', address: '청산면 도청리',
+    price: '70만원/월', rating: '5.0',
+    lat: 34.1660, lng: 126.9050,
+    pet: ['dog', 'cat'], work: ['wifi', 'desk', 'monitor'],
+    space: ['yard', 'beach', 'shower', 'parking'],
+    desc: '슬로시티 청산도에 위치한 프리미엄 독채. 일몰이 아름답기로 소문난 뷰포인트 바로 인근. 펫 욕실과 펜스 마당 완비. 모니터 2대 제공으로 멀티 작업에 최적.',
+    contact: '카카오: slowcity_pet'
+  },
+  {
+    id: 6, emoji: '🐟', name: '노화읍 어촌 빈집 리모델링',
+    area: '노화읍', address: '노화읍 이목리',
+    price: '30만원/월', rating: '4.5',
+    lat: 34.2200, lng: 126.5300,
+    pet: ['dog'], work: ['wifi'],
+    space: ['yard', 'beach'],
+    desc: '완도군 빈집 활용 프로젝트 1호 숙소. 어촌 마을의 조용한 분위기 속에서 로컬 어부 생활을 체험할 수 있습니다. 합리적인 가격으로 장기 거주 시 추가 할인.',
+    contact: '061-550-0000'
+  }
+];
+
+let activeFilters = new Set();
+let selectedId = null;
+let markers = {};
+let map;
+let filteredListings = [...listings];
+
+// ── MAP INIT ──
+function initMap() {
+  map = L.map('map', { zoomControl: true }).setView([34.27, 126.75], 11);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    attribution: '© OpenStreetMap contributors',
+    maxZoom: 18
+  }).addTo(map);
+  renderAll();
+}
+
+// ── RENDER ──
+function renderAll() {
+  renderListings();
+  renderMarkers();
+}
+
+function renderListings() {
+  const container = document.getElementById('listingContainer');
+  filteredListings = applyFilters();
+  document.getElementById('countBadge').textContent = filteredListings.length + '개';
+
+  if (filteredListings.length === 0) {
+    container.innerHTML = `<div class="empty-state"><div class="emoji">🔍</div><p>조건에 맞는 숙소가 없습니다.<br>필터를 조정해보세요.</p></div>`;
+    return;
+  }
+
+  container.innerHTML = filteredListings.map(l => `
+    <div class="listing-card ${selectedId === l.id ? 'selected' : ''}" onclick="selectListing(${l.id})" id="card-${l.id}">
+      <div class="card-img">${l.emoji}</div>
+      <div class="card-rating">⭐ ${l.rating}</div>
+      <div class="card-top">
+        <div class="card-title">${l.name}</div>
+        <div class="card-price">${l.price}</div>
+      </div>
+      <div class="card-loc">📍 ${l.address}</div>
+      <div class="card-tags">
+        ${l.pet.map(p => `<span class="tag pet">${p === 'dog' ? '🐕 강아지' : '🐈 고양이'}</span>`).join('')}
+        ${l.work.map(w => tagWork(w)).join('')}
+        ${l.space.includes('beach') ? '<span class="tag gen">🏖 해변</span>' : ''}
+        ${l.space.includes('yard') ? '<span class="tag gen">🌿 마당</span>' : ''}
+      </div>
+    </div>
+  `).join('');
+}
+
+function tagWork(w) {
+  const map = { wifi: '📶 와이파이', desk: '🖥 책상', monitor: '🖱 모니터', printer: '🖨 프린터' };
+  return `<span class="tag work">${map[w] || w}</span>`;
+}
+
+function renderMarkers() {
+  Object.values(markers).forEach(m => map.removeLayer(m));
+  markers = {};
+  filteredListings.forEach(l => {
+    const icon = L.divIcon({
+      className: '',
+      html: `<div class="custom-pin ${l.pet.includes('cat') ? 'pet' : ''} ${selectedId === l.id ? 'selected' : ''}">${l.emoji} ${l.price}</div>`,
+      iconAnchor: [0, 0]
+    });
+    const marker = L.marker([l.lat, l.lng], { icon }).addTo(map);
+    marker.on('click', () => selectListing(l.id));
+    markers[l.id] = marker;
+  });
+}
+
+function applyFilters() {
+  if (activeFilters.size === 0) return [...listings];
+  return listings.filter(l => {
+    for (let f of activeFilters) {
+      if (f === 'dog' && !l.pet.includes('dog')) return false;
+      if (f === 'cat' && !l.pet.includes('cat')) return false;
+      if (f === 'wifi' && !l.work.includes('wifi')) return false;
+      if (f === 'desk' && !l.work.includes('desk')) return false;
+      if (f === 'monitor' && !l.work.includes('monitor')) return false;
+      if (f === 'yard' && !l.space.includes('yard')) return false;
+      if (f === 'beach' && !l.space.includes('beach')) return false;
+    }
+    return true;
+  });
+}
+
+// ── INTERACTIONS ──
+function selectListing(id) {
+  selectedId = id;
+  renderAll();
+  const l = listings.find(x => x.id === id);
+  if (!l) return;
+  map.flyTo([l.lat, l.lng], 13, { duration: 0.8 });
+  openDetail(l);
+  document.getElementById('card-' + id)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+
+function openDetail(l) {
+  const sheet = document.getElementById('detailSheet');
+  sheet.innerHTML = `
+    <div class="detail-hero">${l.emoji}
+      <button class="detail-close" onclick="closeDetail()">✕</button>
+    </div>
+    <div class="detail-content">
+      <div class="detail-name">${l.name}</div>
+      <div class="detail-loc">📍 ${l.address}</div>
+      <div class="detail-price">${l.price}</div>
+      <div class="detail-grid">
+        <div class="detail-item"><div class="detail-item-label">반려동물</div><div class="detail-item-val">${l.pet.map(p => p === 'dog' ? '🐕 강아지' : '🐈 고양이').join(', ')}</div></div>
+        <div class="detail-item"><div class="detail-item-label">평점</div><div class="detail-item-val">⭐ ${l.rating}</div></div>
+        <div class="detail-item"><div class="detail-item-label">워케이션 시설</div><div class="detail-item-val">${l.work.map(w => ({ wifi: '📶', desk: '🖥', monitor: '🖱', printer: '🖨' })[w]).join(' ')}</div></div>
+        <div class="detail-item"><div class="detail-item-label">공간 특징</div><div class="detail-item-val">${l.space.map(s => ({ yard: '🌿마당', beach: '🏖해변', shower: '🚿샤워', parking: '🚗주차' })[s]).join(' ')}</div></div>
+      </div>
+      <div class="detail-desc">${l.desc}</div>
+      <div class="detail-tags">
+        ${l.pet.map(p => `<span class="tag pet">${p === 'dog' ? '🐕 강아지 OK' : '🐈 고양이 OK'}</span>`).join('')}
+        ${l.work.map(w => tagWork(w)).join('')}
+        ${l.space.map(s => `<span class="tag gen">${{ yard: '🌿 마당', beach: '🏖 해변', shower: '🚿 펫샤워', parking: '🚗 주차' }[s]}</span>`).join('')}
+      </div>
+      <button class="detail-cta" onclick="showToast('📞 연락처: ${l.contact}')">📞 연락하기 — ${l.contact}</button>
+    </div>
+  `;
+  document.getElementById('detailOverlay').classList.add('open');
+}
+
+function closeDetail() {
+  document.getElementById('detailOverlay').classList.remove('open');
+  selectedId = null;
+  renderAll();
+}
+
+function toggleFilter(btn) {
+  const f = btn.dataset.filter;
+  if (activeFilters.has(f)) { activeFilters.delete(f); btn.classList.remove('on'); }
+  else { activeFilters.add(f); btn.classList.add('on'); }
+  renderAll();
+}
+
+// ── MODAL ──
+function openRegisterModal() {
+  document.getElementById('registerModal').classList.add('open');
+}
+function closeModal(id) {
+  document.getElementById(id).classList.remove('open');
+}
+function closeModalOutside(e, id) {
+  if (e.target.id === id) closeModal(id);
+}
+
+function toggleCheck(label) {
+  setTimeout(() => {
+    const checked = label.querySelector('input').checked;
+    label.classList.toggle('checked', checked);
+  }, 0);
+}
+
+function submitListing() {
+  const name = document.getElementById('f-name').value.trim();
+  if (!name) { showToast('⚠️ 숙소 이름을 입력해주세요'); return; }
+  closeModal('registerModal');
+  showToast('✅ 숙소가 등록되었습니다! 검토 후 게시됩니다.');
+  document.getElementById('f-name').value = '';
+}
+
+// ── TOAST ──
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+function showView(v) {
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  event.target.classList.add('active');
+}
+
+// ── INIT ──
+window.addEventListener('load', initMap);
+</script>
+</body>
+</html>
